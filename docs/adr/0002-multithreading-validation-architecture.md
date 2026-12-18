@@ -1,11 +1,11 @@
-# ADR-0002: Incremental Step-by-Step Design for `multithreading-exploration`
+# ADR-0002: Incremental Step-by-Step Design for the `multithreading` Exploration Topic
 
 - **Status**: Accepted
 - **Date**: 2026-12-18
 
 ## Context
 
-The `multithreading-exploration` module is designed for **step-by-step learning** (and a multi-part Medium article series with ByteByteGo-style visual diagrams), rather than building a single large end-to-end system all at once.
+The `multithreading` Exploration Topic (`com.springplayground.multithreading`) is designed for **step-by-step learning** (and a multi-part Medium article series with ByteByteGo-style visual diagrams), rather than building a single large end-to-end system all at once.
 
 Each part must stay small, self-contained (no Docker required yet), and visually prove:
 1. **How multithreading works** (observable thread execution & timelines, illustrated with ByteByteGo-style diagrams).
@@ -32,7 +32,7 @@ Deliver the work incrementally across five small, independent parts (starting fr
 - **Positive**:
   - Each part is small, fast to build, easy to understand deeply, and maps 1-to-1 to a focused Medium article with clear ByteByteGo-style diagrams.
   - Every concept is isolated: Part 1 proves basic latency & parallelism before Part 2 introduces pool sizing/backpressure, Part 3 introduces timeouts, and Part 4 introduces virtual threads.
-  - Reproducing any part requires only JDK 25 (plus `k6` for load tests) — no Docker needed until the later Dockerization module.
+  - Reproducing any part requires only JDK 25 (plus `k6` for load tests) — no Docker needed until the later Dockerization topic.
 - **Negative / Trade-offs**:
-  - Later parts extend the module incrementally rather than shipping the entire resilience stack on day one.
+  - Later parts extend the topic package incrementally rather than shipping the entire resilience stack on day one.
   - In-process simulated I/O does not exercise real TCP sockets or HTTP connection pools (noted explicitly as a simplification in the README/articles).

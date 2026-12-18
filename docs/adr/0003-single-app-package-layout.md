@@ -28,4 +28,5 @@ For a solo learning and technical-writing repository focused on small, step-by-s
   - Upcoming **Reverse Proxy** and **Dockerization** topics remain clean: run multiple instances of `app` behind Nginx and package one lean multi-stage `Dockerfile` for `app/`.
 - **Negative / Trade-offs**:
   - All topics share one classpath (including JPA/H2 and JasperReports), adding minor Metaspace overhead (~1–2 MB) compared to fully isolated JARs — acceptable for learning benchmarks when JVM flags and Tomcat pool settings are configured per experiment.
+  - Legacy Corretto 23 GC Docker/Prometheus files (`Dockerfile`, `docker-compose.yml`, `config/prometheus.yml`) were removed as part of consolidation and will be replaced by a unified container setup during the dedicated Dockerization topic.
   - Existing GitHub issues `#5` and `#8`–`#11` created under ADR-0001 need comments noting that new topics live as packages inside `app/` rather than separate Maven modules.

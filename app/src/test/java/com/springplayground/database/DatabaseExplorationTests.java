@@ -4,30 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
+import com.springplayground.AbstractIntegrationTest;
 import com.springplayground.database.model.CreateAccountRequest;
 import com.springplayground.database.model.TransferRequest;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class DatabaseExplorationTests {
-
-	@LocalServerPort
-	private int port;
-
-	private RestTestClient client;
-
-	@BeforeEach
-	void setUp() {
-		client = RestTestClient.bindToServer()
-			.baseUrl("http://localhost:" + port)
-			.build();
-	}
+class DatabaseExplorationTests extends AbstractIntegrationTest {
 
 	@Test
 	void createsAccountsExecutesRegularTransferAndQueriesIsolationEndpoint() {
