@@ -23,6 +23,7 @@
 	</properties>
 
 	<modules>
+		<module>database-exploration</module>
 		<module>garbage-collection-exploration</module>
 	</modules>
 
