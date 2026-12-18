@@ -158,32 +158,41 @@ curl -s http://localhost:8080/actuator/prometheus | grep -E "payment_validation_
 
 ### 4. Run the k6 Load Test Comparison
 
-Install k6 once (`brew install k6`), then run both strategies under identical load (`10 VUs` for `20s`). The script automatically prints before/after JVM thread and memory snapshots from Actuator:
+Install k6 once (`brew install k6`), then run both strategies under identical low-concurrency load (`VUS=2` for `20s`, so `2 × 3 = 6` concurrent checks fit inside `ForkJoinPool.commonPool()` on a typical 8-core machine). The script automatically prints before/after JVM thread and memory snapshots from Actuator:
 
 ```bash
 # Before: Sequential
-k6 run -e STRATEGY=sequential -e VUS=10 -e DURATION=20s app/k6/multithreading/part1-sequential-vs-parallel.js
+k6 run -e STRATEGY=sequential -e VUS=2 -e DURATION=20s app/k6/multithreading/part1-sequential-vs-parallel.js
 
 # After: Parallel Fan-Out
-k6 run -e STRATEGY=parallel -e VUS=10 -e DURATION=20s app/k6/multithreading/part1-sequential-vs-parallel.js
+k6 run -e STRATEGY=parallel -e VUS=2 -e DURATION=20s app/k6/multithreading/part1-sequential-vs-parallel.js
 ```
 
 ---
 
 ## Benchmark Results Template (For Your Article)
 
-| Metric | Sequential (`/sequential`) | Parallel (`/parallel`) | Delta / Observation |
+| Metric | Sequential (`/sequential`, `VUS=2`) | Parallel (`/parallel`, `VUS=2`) | Delta / Observation |
 | --- | --- | --- | --- |
-| Throughput (`http_reqs`/s) | _e.g. ~16 req/s_ | _e.g. ~45 req/s_ | _~2.8x higher_ |
+| Throughput (`http_reqs`/s) | _e.g. ~3.2 req/s_ | _e.g. ~9.0 req/s_ | _~2.8x higher_ |
 | Latency p50 (`http_req_duration`) | _~630 ms_ | _~220 ms_ | _~65% faster_ |
 | Latency p95 (`http_req_duration`) | | | |
 | Latency p99 (`http_req_duration`) | | | |
-| `jvm.threads.live` (before → after) | | | _Notice worker threads created_ |
+| `jvm.threads.live` (before → after) | | | _Notice worker threads created (each platform thread also reserves off-heap native stack memory outside `jvm.memory.used`)_ |
 | `tomcat.threads.current` (before → after) | | | |
-| `jvm.memory.used` (before → after) | | | _Extra thread stack overhead_ |
+| `jvm.memory.used` (before → after) | | | _JVM heap + non-heap pools (Metaspace/CodeCache)_ |
 
 ---
 
-## What's Next (Part 2 Preview)
+## What's Next (Part 2 Preview — Try `VUS=10`!)
 
-Part 1 uses `CompletableFuture.supplyAsync(...)` without a custom executor — which silently runs blocking I/O on the shared **`ForkJoinPool.commonPool()`** (sized to `CPU cores - 1`). Under higher concurrency, that pool saturates quickly and lacks bounded queueing or **Backpressure**. In **Part 2**, we'll expose that trap under load and replace it with a dedicated **Bounded Platform Pool** (`ThreadPoolExecutor`).
+Part 1 uses `CompletableFuture.supplyAsync(...)` without a custom executor — which silently runs blocking I/O on the shared **`ForkJoinPool.commonPool()`** (sized to `CPU cores - 1`, e.g., only 7 workers on an 8-core machine).
+
+Try bumping concurrency right now:
+
+```bash
+k6 run -e STRATEGY=sequential -e VUS=10 -e DURATION=20s app/k6/multithreading/part1-sequential-vs-parallel.js
+k6 run -e STRATEGY=parallel   -e VUS=10 -e DURATION=20s app/k6/multithreading/part1-sequential-vs-parallel.js
+```
+
+At `VUS=10`, `/parallel` forces **30 concurrent blocking checks** through just `cores - 1` workers — so `/parallel` can actually become **slower** than `/sequential`! In **Part 2**, we'll diagnose that trap and fix it with a dedicated **Bounded Platform Pool** (`ThreadPoolExecutor`) and explicit **Backpressure** (`503`).

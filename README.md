@@ -15,7 +15,7 @@ spring-playground/
 │       │   ├── SpringPlaygroundApplication.java
 │       │   ├── database/             # Transactions, locking, and isolation levels
 │       │   ├── gc/                   # JVM GC allocation & JasperReports PDF demos
-│       │   └── multithreading/       # (Upcoming) Payment Pre-Validation concurrency labs
+│       │   └── multithreading/       # Payment Pre-Validation concurrency labs
 │       └── test/java/com/springplayground/
 ├── docs/                             # ADRs, reference schemas, diagrams, and agent docs
 ├── GLOSSARY.md                       # Shared domain vocabulary

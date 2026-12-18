@@ -13,6 +13,7 @@ import com.springplayground.multithreading.model.PaymentValidationRequest;
 import com.springplayground.multithreading.model.PaymentValidationResponse;
 import com.springplayground.multithreading.model.ValidationCheckResult;
 import com.springplayground.multithreading.model.ValidationDecision;
+import com.springplayground.multithreading.model.ValidationStrategy;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -41,7 +42,7 @@ public class PaymentPreValidationService {
 		List<ValidationCheckResult> results = checks.stream()
 			.map(check -> runner.run(check, request, startNanos))
 			.toList();
-		return buildAndRecordResponse(request.paymentId(), "sequential", startNanos, results);
+		return buildAndRecordResponse(request.paymentId(), ValidationStrategy.SEQUENTIAL, startNanos, results);
 	}
 
 	public PaymentValidationResponse validateParallel(PaymentValidationRequest request) {
@@ -52,12 +53,12 @@ public class PaymentPreValidationService {
 		List<ValidationCheckResult> results = futures.stream()
 			.map(CompletableFuture::join)
 			.toList();
-		return buildAndRecordResponse(request.paymentId(), "parallel", startNanos, results);
+		return buildAndRecordResponse(request.paymentId(), ValidationStrategy.PARALLEL, startNanos, results);
 	}
 
 	private PaymentValidationResponse buildAndRecordResponse(
 		String paymentId,
-		String strategy,
+		ValidationStrategy strategy,
 		long startNanos,
 		List<ValidationCheckResult> results
 	) {
@@ -67,14 +68,14 @@ public class PaymentPreValidationService {
 
 		Timer.builder(VALIDATION_TIMER_NAME)
 			.description("End-to-end duration of Payment Pre-Validation by concurrency strategy")
-			.tag("strategy", strategy)
+			.tag("strategy", strategy.value())
 			.tag("decision", decision.name())
 			.register(meterRegistry)
 			.record(elapsedNanos, TimeUnit.NANOSECONDS);
 
 		return new PaymentValidationResponse(
 			paymentId,
-			strategy,
+			strategy.value(),
 			decision,
 			TimeUnit.NANOSECONDS.toMillis(elapsedNanos),
 			results

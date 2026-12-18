@@ -4,7 +4,7 @@ import { Trend } from 'k6/metrics';
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 const STRATEGY = __ENV.STRATEGY || 'sequential'; // 'sequential' or 'parallel'
-const VUS = Number(__ENV.VUS || 10);
+const VUS = Number(__ENV.VUS || 2); // Keep VUS * 3 <= (CPU cores - 1) for Part 1 commonPool baseline
 const DURATION = __ENV.DURATION || '20s';
 
 const serverValidationDuration = new Trend('server_validation_duration_ms', true);

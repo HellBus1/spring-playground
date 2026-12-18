@@ -133,6 +133,28 @@ class PaymentPreValidationTests extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void validationRejectsPaymentWhenOnlyOneCheckFailsWhilePreservingPassingChecks() {
+		ValidationResponseView response = postValidation(
+			"/api/v1/payments/validate/parallel",
+			Map.of(
+				"paymentId", "PAY-2003",
+				"sourceAccount", "ACC-001",
+				"destinationAccount", "ACC-002",
+				"amount", new BigDecimal("7000.00")
+			)
+		);
+
+		assertThat(response.decision()).isEqualTo("REJECTED");
+		assertThat(response.checks())
+			.extracting(CheckResultView::checkName, CheckResultView::status)
+			.containsExactly(
+				org.assertj.core.groups.Tuple.tuple("balance", "PASSED"),
+				org.assertj.core.groups.Tuple.tuple("daily-limit", "FAILED"),
+				org.assertj.core.groups.Tuple.tuple("fraud", "PASSED")
+			);
+	}
+
+	@Test
 	void recordsPerStrategyValidationLatencyAndExposesResourceMetrics() {
 		Map<String, Object> payload = Map.of(
 			"paymentId", "PAY-3001",
