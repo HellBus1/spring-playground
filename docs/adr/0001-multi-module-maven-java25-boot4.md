@@ -1,6 +1,6 @@
 # ADR-0001: Multi-Module Maven Layout with Java 25, Spring Boot 4, and Tomcat
 
-- **Status**: Accepted
+- **Status**: Superseded by [ADR-0003](0003-single-app-package-layout.md) (layout superseded; Java 25, Spring Boot 4, and Tomcat decisions remain in effect)
 - **Date**: 2026-12-17
 
 ## Context

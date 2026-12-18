@@ -4,7 +4,7 @@ Domain and engineering vocabulary for **Spring Playground**. Use these terms con
 
 ## Repository Concepts
 
-- **Exploration Module**: A self-contained, runnable Spring Boot Maven module in this repo (e.g., `database-exploration`, `garbage-collection-exploration`, `multithreading-exploration`) dedicated to demonstrating one system design topic with a concrete problem, Before/After implementations, measurable benchmarks, and a reproducible README.
+- **Exploration Topic**: A self-contained package inside `app/` (`com.springplayground.database`, `com.springplayground.gc`, `com.springplayground.multithreading`) dedicated to demonstrating one system design topic with a concrete problem, Before/After implementations, measurable benchmarks, and reproducible documentation.
 
 ## Banking & Pre-Validation Domain
 

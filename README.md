@@ -1,32 +1,60 @@
-# 🍃 Spring Playground  
+# Spring Playground
 
-Welcome to **Spring Playground**, a repository dedicated to exploring the depths of software engineering using **Java and Spring Boot**. This is a learning hub and a hands-on workspace, where each folder represents a unique experiment or exploration of various aspects of modern software engineering.
+A hands-on repository for exploring software engineering and system design best practices in a banking/financial-service context using **Java 25** and **Spring Boot 4**.
 
-## 🚀 What's Inside  
+## Repository Layout
 
-Each folder in this repository is a self-contained project, tutorial, or proof-of-concept focused on a specific topic within Java and Spring Boot.  
+All runnable Java code and Maven files live cleanly inside `app/`, separated by topic package so docs and tooling stay out of the way:
 
-### 📂 Repository Structure  
-
-Below is an overview of the key explorations available in this repository. Click the links for each topic!  
-
-- **[Garbage Collection Behavior Comparison](./garbage-collection-exploration/)**  
-Insights and experiments with JVM garbage collection strategies and monitoring techniques.  
-
-## 🛠️ How to Use  
-
-1. Clone the repository:  
-```bash
-git clone https://github.com/HellBus1/spring-playground.git
-cd spring-playground
+```text
+spring-playground/
+├── app/                              # Single Spring Boot 4 + Java 25 application
+│   ├── pom.xml                       # Single Maven configuration & ./mvnw wrapper
+│   └── src/
+│       ├── main/java/com/springplayground/
+│       │   ├── SpringPlaygroundApplication.java
+│       │   ├── database/             # Transactions, locking, and isolation levels
+│       │   ├── gc/                   # JVM GC allocation & JasperReports PDF demos
+│       │   └── multithreading/       # (Upcoming) Payment Pre-Validation concurrency labs
+│       └── test/java/com/springplayground/
+├── docs/                             # ADRs, reference schemas, diagrams, and agent docs
+├── GLOSSARY.md                       # Shared domain vocabulary
+└── README.md
 ```
 
-2. Navigate to the folder of interest:
+## Topics
+
+- **`database`** (`com.springplayground.database`): Banking account transfers demonstrating race conditions, optimistic/pessimistic locking, deadlock prevention, and transaction isolation levels. Reference SQL: [docs/database/table_schema.sql](docs/database/table_schema.sql).
+- **`gc`** (`com.springplayground.gc`): Memory-allocation and PDF generation endpoints for comparing JVM garbage collectors. Medium article: **[Choosing a Garbage Collector in Spring Boot Effectively for Maximum Performance to Prevent Downtime](https://medium.com/@syubbanfakhriya/choosing-a-garbage-collector-in-spring-boot-effectively-for-maximum-performance-to-prevent-downtime-3836a49a4e08)**.
+- **`multithreading`** *(upcoming)*: Step-by-step Payment Pre-Validation labs comparing sequential execution, bounded thread pools, timeouts/cancellation, and Java 25 Virtual Threads.
+
+## How to Run
+
+Requires **JDK 25**. Runs out of the box with an in-memory PostgreSQL-compatible H2 database (no Docker or PostgreSQL needed):
+
 ```bash
-cd <folder-name>
+cd app
+./mvnw test
+./mvnw spring-boot:run
 ```
 
-3. Follow the README in each folder for setup and execution instructions.
+Actuator endpoints available once running on `http://localhost:8080`:
+- `/actuator/health`
+- `/actuator/metrics` (including `tomcat.threads.current`, `jvm.threads.live`, `jvm.memory.used`)
+- `/actuator/prometheus`
 
-## 📖 Contributing
-Contributions are welcome! If you have an idea for an experiment or improvement, open an issue or submit a pull request.
+### Optional: Run with Real PostgreSQL
+
+For real PostgreSQL locking/isolation experiments:
+
+```bash
+docker run --name spring-playground-database \
+  -e POSTGRES_USER=monitoring1 \
+  -e POSTGRES_PASSWORD=passw0rd \
+  -e POSTGRES_DB=database-exploration \
+  -p 5432:5432 \
+  -d postgres:15.13-bullseye
+
+cd app
+./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+```

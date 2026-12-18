@@ -15,8 +15,8 @@ Each part must stay small, self-contained (no Docker required yet), and visually
 
 Deliver the work incrementally across five small, independent parts (starting from Part 0, completing and verifying one part before moving to the next):
 
-- **Part 0 — Repo Foundation (see ADR-0001)**: Convert the repo to multi-module Maven and upgrade existing modules (`database-exploration`, `garbage-collection-exploration`) to Java 25, Spring Boot 4, and Tomcat.
-- **Part 1 — Sequential vs. Parallel Basics**: A minimal `multithreading-exploration` module modeling a banking Payment Pre-Validation with 3 simulated blocking I/O checks (Balance, Daily Limit, Fraud — ~200ms each). Compare `/sequential` (~600ms) vs. `/parallel` (~200ms), returning per-check thread names and start/end offsets in the response, with a ByteByteGo-style timeline diagram and simple latency, thread-count, and JVM memory measurements via Spring Boot Actuator + lightweight load testing.
+- **Part 0 — Repo Foundation (see ADR-0003)**: Consolidate the repo into a single Spring Boot 4 + Java 25 + Tomcat application under `app/` separated by topic packages (`database`, `gc`, `multithreading`), with H2 PostgreSQL-mode by default and an opt-in `postgres` profile.
+- **Part 1 — Sequential vs. Parallel Basics**: Add the `com.springplayground.multithreading` Exploration Topic modeling a banking Payment Pre-Validation with 3 simulated blocking I/O checks (Balance, Daily Limit, Fraud — ~200ms each). Compare `/sequential` (~600ms) vs. `/parallel` (~200ms), returning per-check thread names and start/end offsets in the response, with a ByteByteGo-style timeline diagram and simple latency, thread-count, and JVM memory measurements via Spring Boot Actuator + lightweight load testing.
 - **Part 2 — Thread Pool Sizing & Backpressure**: Demonstrate why naive/unbounded concurrency breaks under load (thread & memory spikes, `ForkJoinPool.commonPool()` contention) vs. a dedicated Bounded Platform Pool (`ThreadPoolExecutor` with core/max size, bounded queue, and `AbortPolicy` returning `503`), with diagrams and metrics.
 - **Part 3 — Timeouts & Task Cancellation**: Inject a hanging downstream check to show thread exhaustion, then add an SLA Budget timeout (`504`) and sibling task cancellation, with diagrams and recovery metrics.
 - **Part 4 — Platform Threads vs. Java 25 Virtual Threads (+ Bulkhead)**: Compare OS platform threads against stable Java 25 `Executors.newVirtualThreadPerTaskExecutor()` (and optional `virtual-server` profile), demonstrating memory/throughput differences and adding a `Semaphore` Bulkhead to protect downstream checks.
@@ -25,7 +25,7 @@ Deliver the work incrementally across five small, independent parts (starting fr
 
 - **In-Process Simulated I/O**: Use configurable simulated blocking I/O (`Thread.sleep`, which properly unmounts virtual threads in Java 25) so experiments stay 100% self-contained without external mock servers or DB connection pools confounding the measurements.
 - **Stable Java 25 APIs**: Use `Executors.newVirtualThreadPerTaskExecutor()` + `CompletableFuture` instead of preview `StructuredTaskScope` to avoid `--enable-preview` flags.
-- **Self-Contained Benchmarks & Metrics**: Keep plain-JS k6 scripts inside `multithreading-exploration/k6/` and expose Tomcat, JVM memory/thread, and executor metrics via `/actuator/metrics` and `/actuator/prometheus`.
+- **Self-Contained Benchmarks & Metrics**: Keep plain-JS k6 scripts inside `app/k6/multithreading/` and expose Tomcat, JVM memory/thread, and executor metrics via `/actuator/metrics` and `/actuator/prometheus`.
 
 ## Consequences
 
