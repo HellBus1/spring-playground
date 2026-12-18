@@ -1,2 +1,50 @@
-.vscode
-k6-test-scenario
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Maven / Java build outputs
+target/
+build/
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# IDEs and editors
+.vscode/
+.idea/
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/
+.apt_generated
+.factorypath
+.springBeans
+.sts4-cache
+*.swp
+*.swo
+*~
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Logs, temporary files, and local scratch
+*.log
+logs/
+tmp/
+.scratch/
+
+# Local Node / legacy k6 workspace
+node_modules/
+k6-test-scenario/
