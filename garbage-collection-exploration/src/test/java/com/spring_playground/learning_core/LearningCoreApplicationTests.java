@@ -44,11 +44,7 @@ class LearningCoreApplicationTests {
 
 	@Test
 	void generatesPdfReport() throws Exception {
-		HttpRequest request = HttpRequest.newBuilder()
-			.uri(URI.create("http://localhost:" + port + "/generate-pdf"))
-			.GET()
-			.build();
-		HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+		HttpResponse<byte[]> response = get("/generate-pdf", HttpResponse.BodyHandlers.ofByteArray());
 
 		assertThat(response.statusCode()).isEqualTo(200);
 		assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
@@ -58,11 +54,15 @@ class LearningCoreApplicationTests {
 	}
 
 	private HttpResponse<String> getString(String path) throws Exception {
+		return get(path, HttpResponse.BodyHandlers.ofString());
+	}
+
+	private <T> HttpResponse<T> get(String path, HttpResponse.BodyHandler<T> bodyHandler) throws Exception {
 		HttpRequest request = HttpRequest.newBuilder()
 			.uri(URI.create("http://localhost:" + port + path))
 			.GET()
 			.build();
-		return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+		return httpClient.send(request, bodyHandler);
 	}
 
 }
