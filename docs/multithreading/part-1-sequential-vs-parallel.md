@@ -74,11 +74,72 @@ sequenceDiagram
     Tomcat-->>Client: 200 OK (~200ms total)
 ```
 
+### Local Simulation & Observability Architecture (Docker + Grafana)
+
+```mermaid
+flowchart LR
+    K6["k6 Container<br/>(part1-compare-simulation.js)"] -->|POST /sequential & /parallel| App["Spring Boot 4 App<br/>(Java 25 + Tomcat :8080)"]
+    Prom["Prometheus (:9090)"] -->|scrapes /actuator/prometheus every 2s| App
+    Graf["Grafana (:3000)<br/>Pre-built Part 1 Dashboard"] -->|PromQL queries| Prom
+```
+
 ---
 
-## Step-by-Step Reproduction (No Docker Required)
+## Option A (Recommended): Run with Docker + Live Grafana Dashboard
 
-### 1. Start the Application (JDK 25)
+No local JDK 25 or `k6` install required — Docker runs the app, Prometheus, an auto-provisioned Grafana dashboard, and the k6 load generator.
+
+### 1. Start the Stack
+
+```bash
+cd app
+docker compose up -d --build
+```
+
+Once healthy:
+- **Spring Boot App**: http://localhost:8080/actuator/health
+- **Grafana Dashboard** *(opens directly to **Multithreading Part 1 — Sequential vs Parallel**, no login needed; `admin`/`admin` to edit)*: http://localhost:3000
+- **Prometheus**: http://localhost:9090
+
+### 2. Run the One-Command Back-to-Back Simulation
+
+Keep Grafana open at http://localhost:3000 (auto-refreshes every 2s), then run:
+
+```bash
+cd app
+docker compose run --rm k6 run /scripts/part1-compare-simulation.js
+```
+
+What happens over the next ~65 seconds:
+1. **Phase 1 (`0s → 30s`) — Sequential** (`VUS=2`): Latency sits flat around **~620 ms**, throughput ~3.2 req/s.
+2. **Pause (`30s → 35s`)**: Clean 5-second visual gap on the Grafana timeline.
+3. **Phase 2 (`35s → 65s`) — Parallel Fan-Out** (`VUS=2`): Latency drops to **~210 ms** (~3x faster), throughput jumps ~3x (~9 req/s), and **JVM Live Threads** ticks up as `ForkJoinPool` workers spin up while **Process CPU** stays low (proving the workload is I/O-bound).
+
+You can also customize the simulation parameters:
+
+```bash
+docker compose run --rm -e VUS=2 -e PHASE_SECONDS=45 k6 run /scripts/part1-compare-simulation.js
+```
+
+Or run a single strategy at a time (including printing before/after Actuator snapshots):
+
+```bash
+docker compose run --rm -e STRATEGY=sequential -e VUS=2 -e DURATION=20s k6 run /scripts/part1-sequential-vs-parallel.js
+docker compose run --rm -e STRATEGY=parallel   -e VUS=2 -e DURATION=20s k6 run /scripts/part1-sequential-vs-parallel.js
+```
+
+### 3. Tear Down
+
+```bash
+cd app
+docker compose down
+```
+
+---
+
+## Option B: Run Locally Without Docker (JDK 25)
+
+### 1. Start the Application
 
 ```bash
 cd app
@@ -138,9 +199,7 @@ curl -s -X POST http://localhost:8080/api/v1/payments/validate/parallel \
 
 Returns `decision: "REJECTED"` with all 3 individual check failure reasons preserved for auditability.
 
-### 3. Observe System Resource Impact via Actuator
-
-Inspect live latency, threads, and JVM memory directly from Spring Boot Actuator:
+### 3. Inspect System Resource Impact via Actuator
 
 ```bash
 # Per-strategy latency timer
@@ -152,20 +211,8 @@ curl -s http://localhost:8080/actuator/metrics/jvm.threads.live | jq
 curl -s http://localhost:8080/actuator/metrics/tomcat.threads.current | jq
 curl -s http://localhost:8080/actuator/metrics/jvm.memory.used | jq
 
-# Raw Prometheus scrape format
+# Raw Prometheus scrape format (including histogram buckets)
 curl -s http://localhost:8080/actuator/prometheus | grep -E "payment_validation_duration|tomcat_threads_current|jvm_threads_live"
-```
-
-### 4. Run the k6 Load Test Comparison
-
-Install k6 once (`brew install k6`), then run both strategies under identical low-concurrency load (`VUS=2` for `20s`, so `2 × 3 = 6` concurrent checks fit inside `ForkJoinPool.commonPool()` on a typical 8-core machine). The script automatically prints before/after JVM thread and memory snapshots from Actuator:
-
-```bash
-# Before: Sequential
-k6 run -e STRATEGY=sequential -e VUS=2 -e DURATION=20s app/k6/multithreading/part1-sequential-vs-parallel.js
-
-# After: Parallel Fan-Out
-k6 run -e STRATEGY=parallel -e VUS=2 -e DURATION=20s app/k6/multithreading/part1-sequential-vs-parallel.js
 ```
 
 ---
@@ -174,25 +221,26 @@ k6 run -e STRATEGY=parallel -e VUS=2 -e DURATION=20s app/k6/multithreading/part1
 
 | Metric | Sequential (`/sequential`, `VUS=2`) | Parallel (`/parallel`, `VUS=2`) | Delta / Observation |
 | --- | --- | --- | --- |
-| Throughput (`http_reqs`/s) | _e.g. ~3.2 req/s_ | _e.g. ~9.0 req/s_ | _~2.8x higher_ |
-| Latency p50 (`http_req_duration`) | _~630 ms_ | _~220 ms_ | _~65% faster_ |
-| Latency p95 (`http_req_duration`) | | | |
-| Latency p99 (`http_req_duration`) | | | |
-| `jvm.threads.live` (before → after) | | | _Notice worker threads created (each platform thread also reserves off-heap native stack memory outside `jvm.memory.used`)_ |
-| `tomcat.threads.current` (before → after) | | | |
-| `jvm.memory.used` (before → after) | | | _JVM heap + non-heap pools (Metaspace/CodeCache)_ |
+| Throughput (`req/s`) | _e.g. ~3.2 req/s_ | _e.g. ~9.0 req/s_ | _~2.8x higher_ |
+| Latency avg | _~630 ms_ | _~220 ms_ | _~65% faster_ |
+| Latency p50 | | | |
+| Latency p95 | | | _Visible live on Grafana Panel 1_ |
+| `jvm.threads.live` (before → after) | | | _Worker threads spin up (OS native thread stacks `-Xss` live off-heap outside `jvm.memory.used`)_ |
+| `tomcat.threads.current` / `busy` | | | _Visible live on Grafana Panel 4_ |
+| `jvm.memory.used` (Heap / Non-Heap) | | | _Visible live on Grafana Panel 5_ |
+| `process_cpu_usage` | | | _Stays low — confirms I/O-bound wait_ |
 
 ---
 
 ## What's Next (Part 2 Preview — Try `VUS=10`!)
 
-Part 1 uses `CompletableFuture.supplyAsync(...)` without a custom executor — which silently runs blocking I/O on the shared **`ForkJoinPool.commonPool()`** (sized to `CPU cores - 1`, e.g., only 7 workers on an 8-core machine).
+Part 1 uses `CompletableFuture.supplyAsync(...)` without a custom executor — which silently runs blocking I/O on the shared **`ForkJoinPool.commonPool()`** (sized to `CPU cores - 1`).
 
-Try bumping concurrency right now:
+Try bumping concurrency in the Docker simulation right now and watch Grafana:
 
 ```bash
-k6 run -e STRATEGY=sequential -e VUS=10 -e DURATION=20s app/k6/multithreading/part1-sequential-vs-parallel.js
-k6 run -e STRATEGY=parallel   -e VUS=10 -e DURATION=20s app/k6/multithreading/part1-sequential-vs-parallel.js
+cd app
+docker compose run --rm -e VUS=10 -e PHASE_SECONDS=30 k6 run /scripts/part1-compare-simulation.js
 ```
 
 At `VUS=10`, `/parallel` forces **30 concurrent blocking checks** through just `cores - 1` workers — so `/parallel` can actually become **slower** than `/sequential`! In **Part 2**, we'll diagnose that trap and fix it with a dedicated **Bounded Platform Pool** (`ThreadPoolExecutor`) and explicit **Backpressure** (`503`).

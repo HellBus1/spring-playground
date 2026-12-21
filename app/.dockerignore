@@ -1,0 +1,7 @@
+target/
+k6/
+observability/
+docker-compose.yml
+Dockerfile
+.dockerignore
+*.log

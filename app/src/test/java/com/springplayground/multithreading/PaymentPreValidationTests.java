@@ -189,7 +189,7 @@ class PaymentPreValidationTests extends AbstractIntegrationTest {
 			.expectStatus().isOk()
 			.expectBody(String.class)
 			.value(body -> {
-				assertThat(body).contains("payment_validation_duration_seconds");
+				assertThat(body).contains("payment_validation_duration_seconds_bucket");
 				assertThat(body).contains("strategy=\"sequential\"");
 				assertThat(body).contains("strategy=\"parallel\"");
 			});

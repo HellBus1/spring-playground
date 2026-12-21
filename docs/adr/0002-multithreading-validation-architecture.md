@@ -25,14 +25,14 @@ Deliver the work incrementally across five small, independent parts (starting fr
 
 - **In-Process Simulated I/O**: Use configurable simulated blocking I/O (`Thread.sleep`, which properly unmounts virtual threads in Java 25) so experiments stay 100% self-contained without external mock servers or DB connection pools confounding the measurements.
 - **Stable Java 25 APIs**: Use `Executors.newVirtualThreadPerTaskExecutor()` + `CompletableFuture` instead of preview `StructuredTaskScope` to avoid `--enable-preview` flags.
-- **Self-Contained Benchmarks & Metrics**: Keep plain-JS k6 scripts inside `app/k6/multithreading/` and expose Tomcat, JVM memory/thread, and executor metrics via `/actuator/metrics` and `/actuator/prometheus`.
+- **Self-Contained Benchmarks & Live Observability**: Keep plain-JS k6 scripts inside `app/k6/multithreading/`, expose Tomcat, JVM memory/thread, and histogram-backed validation latency metrics via `/actuator/metrics` and `/actuator/prometheus`, and provide an optional `app/docker-compose.yml` (multi-stage Java 25 `app/Dockerfile`, Prometheus, auto-provisioned Grafana dashboard, and `grafana/k6` runner) so learners can run live visual simulations with zero local `k6` setup while local `./mvnw spring-boot:run` remains supported without Docker.
 
 ## Consequences
 
 - **Positive**:
   - Each part is small, fast to build, easy to understand deeply, and maps 1-to-1 to a focused Medium article with clear ByteByteGo-style diagrams.
   - Every concept is isolated: Part 1 proves basic latency & parallelism before Part 2 introduces pool sizing/backpressure, Part 3 introduces timeouts, and Part 4 introduces virtual threads.
-  - Reproducing any part requires only JDK 25 (plus `k6` for load tests) — no Docker needed until the later Dockerization topic.
+  - Reproducing any part works either locally with just JDK 25 (`./mvnw spring-boot:run`) or with one command via `app/docker-compose.yml` (App + Prometheus + pre-built Grafana dashboard + k6 container).
 - **Negative / Trade-offs**:
   - Later parts extend the topic package incrementally rather than shipping the entire resilience stack on day one.
   - In-process simulated I/O does not exercise real TCP sockets or HTTP connection pools (noted explicitly as a simplification in the README/articles).

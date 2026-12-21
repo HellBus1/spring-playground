@@ -35,6 +35,9 @@ management:
   metrics:
     enable:
       jvm: true
+    distribution:
+      percentiles-histogram:
+        payment.validation.duration: true
     tags:
       application: ${spring.application.name}
 

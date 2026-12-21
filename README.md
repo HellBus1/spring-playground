@@ -31,7 +31,18 @@ spring-playground/
 
 ## How to Run
 
-Requires **JDK 25**. Runs out of the box with an in-memory PostgreSQL-compatible H2 database (no Docker or PostgreSQL needed):
+### Option 1: Docker + Live Grafana Dashboard (Zero Local JDK/k6 Setup)
+
+```bash
+cd app
+docker compose up -d --build
+# Open Grafana dashboard at http://localhost:3000, then run Part 1 simulation:
+docker compose run --rm k6 run /scripts/part1-compare-simulation.js
+```
+
+### Option 2: Run Locally (Requires JDK 25)
+
+Runs out of the box with an in-memory PostgreSQL-compatible H2 database (no Docker or PostgreSQL needed):
 
 ```bash
 cd app
