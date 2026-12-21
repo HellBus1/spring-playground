@@ -35,5 +35,18 @@ management:
   metrics:
     enable:
       jvm: true
+    distribution:
+      percentiles-histogram:
+        payment.validation.duration: true
     tags:
       application: ${spring.application.name}
+
+multithreading:
+  validation:
+    balance-latency-ms: 200
+    daily-limit-latency-ms: 200
+    fraud-latency-ms: 200
+    jitter-ms: 20
+    available-balance: 10000.00
+    daily-limit: 5000.00
+    fraud-amount-threshold: 20000.00

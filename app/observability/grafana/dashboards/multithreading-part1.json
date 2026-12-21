@@ -1,0 +1,159 @@
+{
+  "uid": "multithreading-part1",
+  "title": "Multithreading Part 1 — Sequential vs Parallel",
+  "tags": ["spring-playground", "multithreading", "part-1"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "2s",
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Validation Latency — p95 by Strategy (ms)",
+      "description": "95th percentile end-to-end Payment Pre-Validation latency comparing sequential (~620ms) vs parallel (~210ms).",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 15 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, strategy) (rate(payment_validation_duration_seconds_bucket[30s]))) * 1000",
+          "legendFormat": "{{strategy}} p95"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Validation Latency — Average by Strategy (ms)",
+      "description": "Mean Payment Pre-Validation duration per strategy over a 15s sliding window.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 15 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum by (strategy) (rate(payment_validation_duration_seconds_sum[15s])) / sum by (strategy) (rate(payment_validation_duration_seconds_count[15s]))) * 1000",
+          "legendFormat": "{{strategy}} avg"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Validation Throughput (req/s by Strategy)",
+      "description": "Requests per second completed per concurrency strategy.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 20 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (strategy) (rate(payment_validation_duration_seconds_count[15s]))",
+          "legendFormat": "{{strategy}} req/s"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Threads — JVM Live vs Tomcat Current & Busy",
+      "description": "Watch JVM live threads rise as ForkJoinPool worker threads spin up during parallel Fan-Out.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jvm_threads_live_threads",
+          "legendFormat": "JVM live threads"
+        },
+        {
+          "refId": "B",
+          "expr": "tomcat_threads_current_threads",
+          "legendFormat": "Tomcat current threads"
+        },
+        {
+          "refId": "C",
+          "expr": "tomcat_threads_busy_threads",
+          "legendFormat": "Tomcat busy threads"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "JVM Memory Used (Heap vs Non-Heap)",
+      "description": "JVM heap and non-heap pools (Metaspace/CodeCache). Note: OS native thread stacks (-Xss) live off-heap outside this metric.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 15 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (area) (jvm_memory_used_bytes)",
+          "legendFormat": "JVM {{area}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Process CPU Usage (%)",
+      "description": "Remains low under I/O-bound Validation Checks because threads spend most of their time waiting rather than computing.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 15 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_cpu_usage * 100",
+          "legendFormat": "JVM process CPU %"
+        }
+      ]
+    }
+  ]
+}

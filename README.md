@@ -15,7 +15,7 @@ spring-playground/
 │       │   ├── SpringPlaygroundApplication.java
 │       │   ├── database/             # Transactions, locking, and isolation levels
 │       │   ├── gc/                   # JVM GC allocation & JasperReports PDF demos
-│       │   └── multithreading/       # (Upcoming) Payment Pre-Validation concurrency labs
+│       │   └── multithreading/       # Payment Pre-Validation concurrency labs
 │       └── test/java/com/springplayground/
 ├── docs/                             # ADRs, reference schemas, diagrams, and agent docs
 ├── GLOSSARY.md                       # Shared domain vocabulary
@@ -26,11 +26,23 @@ spring-playground/
 
 - **`database`** (`com.springplayground.database`): Banking account transfers demonstrating race conditions, optimistic/pessimistic locking, deadlock prevention, and transaction isolation levels. Reference SQL: [docs/database/table_schema.sql](docs/database/table_schema.sql).
 - **`gc`** (`com.springplayground.gc`): Memory-allocation and PDF generation endpoints for comparing JVM garbage collectors. Medium article: **[Choosing a Garbage Collector in Spring Boot Effectively for Maximum Performance to Prevent Downtime](https://medium.com/@syubbanfakhriya/choosing-a-garbage-collector-in-spring-boot-effectively-for-maximum-performance-to-prevent-downtime-3836a49a4e08)**.
-- **`multithreading`** *(upcoming)*: Step-by-step Payment Pre-Validation labs comparing sequential execution, bounded thread pools, timeouts/cancellation, and Java 25 Virtual Threads.
+- **`multithreading`** (`com.springplayground.multithreading`): Step-by-step Payment Pre-Validation concurrency labs.
+  - [Part 1: Sequential vs. Parallel Basics](docs/multithreading/part-1-sequential-vs-parallel.md) *(live — ByteByteGo-style diagrams, Actuator metrics, and plain-JS k6 script)*
 
 ## How to Run
 
-Requires **JDK 25**. Runs out of the box with an in-memory PostgreSQL-compatible H2 database (no Docker or PostgreSQL needed):
+### Option 1: Docker + Live Grafana Dashboard (Zero Local JDK/k6 Setup)
+
+```bash
+cd app
+docker compose up -d --build
+# Open Grafana dashboard at http://localhost:3000, then run Part 1 simulation:
+docker compose run --rm k6 run /scripts/part1-compare-simulation.js
+```
+
+### Option 2: Run Locally (Requires JDK 25)
+
+Runs out of the box with an in-memory PostgreSQL-compatible H2 database (no Docker or PostgreSQL needed):
 
 ```bash
 cd app
